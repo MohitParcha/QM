@@ -7,6 +7,7 @@ with zero disk writes, zero shared caching, and zero external API calls.
 from __future__ import annotations
 
 import hashlib
+import html
 from typing import Any
 
 import numpy as np
@@ -34,11 +35,267 @@ from scenarios import (
 )
 
 st.set_page_config(
-    page_title="E-Commerce Profitability Decision Support",
+    page_title="E-Commerce Profitability Studio",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+_CUSTOM_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+    max-width: 1440px;
+}
+
+/* Sidebar styling */
+[data-testid="stSidebar"] {
+    background-color: #FFFFFF;
+    border-right: 1px solid #E2E8F0;
+}
+
+[data-testid="stSidebar"] .block-container {
+    padding-top: 1.25rem;
+}
+
+/* Hero Banner */
+.hero-banner {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 58%, #2563EB 100%);
+    color: #FFFFFF;
+    padding: 1.6rem 2rem;
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #E0E7FF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    margin-bottom: 0.6rem;
+}
+
+.hero-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 0 0 0.35rem 0;
+    line-height: 1.2;
+    color: #FFFFFF;
+}
+
+.hero-subtitle {
+    font-size: 0.95rem;
+    color: #CBD5E1;
+    margin: 0;
+    line-height: 1.45;
+}
+
+/* Metric KPI Cards */
+[data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    border-color: #CBD5E1;
+}
+
+[data-testid="stMetricLabel"] {
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748B !important;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: 1.65rem !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-testid="stMetricDelta"] {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+}
+
+/* Pill Tabs */
+[data-baseweb="tab-list"] {
+    gap: 0.45rem;
+    background-color: #F1F5F9;
+    padding: 0.38rem;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 1rem;
+}
+
+[data-baseweb="tab"] {
+    border-radius: 9px !important;
+    padding: 0.55rem 1.05rem !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    color: #475569 !important;
+    background-color: transparent !important;
+    border: none !important;
+}
+
+[aria-selected="true"][data-baseweb="tab"] {
+    background-color: #FFFFFF !important;
+    color: #1D4ED8 !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Bordered containers */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF;
+    border-radius: 14px !important;
+    border-color: #E2E8F0 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+/* Insight Cards */
+.insight-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left-width: 5px;
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.insight-critical { border-left-color: #DC2626; background: linear-gradient(90deg, #FEF2F2 0%, #FFFFFF 28%); }
+.insight-warning  { border-left-color: #D97706; background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 28%); }
+.insight-info     { border-left-color: #2563EB; background: linear-gradient(90deg, #EFF6FF 0%, #FFFFFF 28%); }
+
+.insight-header {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.35rem;
+}
+
+.insight-pill {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+}
+.pill-critical { background: #FEE2E2; color: #991B1B; }
+.pill-warning  { background: #FEF3C7; color: #92400E; }
+.pill-info     { background: #DBEAFE; color: #1E40AF; }
+
+.insight-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.insight-body {
+    font-size: 0.9rem;
+    color: #334155;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Onboarding feature cards */
+.feature-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    height: 100%;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.feature-icon {
+    font-size: 1.4rem;
+    margin-bottom: 0.45rem;
+}
+.feature-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 0.35rem;
+}
+.feature-desc {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Sidebar brand pill */
+.sidebar-brand {
+    background: linear-gradient(135deg, #0F172A, #1E3A8A);
+    color: #FFFFFF;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+}
+.sidebar-brand-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+.sidebar-brand-sub {
+    font-size: 0.75rem;
+    color: #CBD5E1;
+    margin: 0.15rem 0 0 0;
+}
+
+/* Dataframe polish */
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+}
+</style>
+"""
+
+
+def _inject_styles() -> None:
+    """Inject executive UI styling once per script run."""
+    st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
+
+
+def _style_plotly(fig: go.Figure, height: int = 390) -> go.Figure:
+    """Apply unified modern typography, clean gridlines, and dark tooltips to Plotly figures."""
+    fig.update_layout(
+        font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color="#0F172A", size=12),
+        title_font=dict(size=15, color="#0F172A"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=height,
+        hoverlabel=dict(bgcolor="#0F172A", font_color="#FFFFFF", font_size=12),
+        xaxis=dict(showgrid=False, linecolor="#CBD5E1", zerolinecolor="#CBD5E1"),
+        yaxis=dict(gridcolor="#F1F5F9", zerolinecolor="#CBD5E1"),
+    )
+    return fig
 
 
 def _format_inr(value: float, decimals: int = 0) -> str:
@@ -103,31 +360,79 @@ def _handle_upload(uploaded_file: Any) -> None:
 
 
 def _render_onboarding() -> None:
-    """Display clear instructions and privacy notice when no dataset is loaded."""
-    st.title("📊 E-Commerce Profitability Decision-Support Studio")
+    """Display polished onboarding experience and privacy notice when no dataset is loaded."""
+    st.markdown(
+        """
+        <div class="hero-banner">
+            <div class="hero-badge">Management Decision-Support Studio · Session Isolated</div>
+            <h1 class="hero-title">E-Commerce Profitability Intelligence</h1>
+            <p class="hero-subtitle">
+                Reconcile unit economics, isolate margin leakage across campaigns and returns,
+                and simulate realistic profitability recovery scenarios in real time.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.warning(
         "**Public Classroom Privacy Notice:** Do not upload confidential, proprietary, or personal "
         "customer data to this application. Uploaded files are processed strictly in server memory "
-        "within your own browser session—they are never saved to disk, logged, cached across "
-        "sessions, or transmitted to external services."
+        "within your own browser session—never saved to disk, logged, cached across sessions, "
+        "or transmitted to external services."
     )
 
     st.info(
-        "⬅️ **Get Started:** Upload any compatible order-level CSV dataset using the file uploader "
-        "in the left sidebar (any filename ending in `.csv` is accepted)."
+        "⬅️ **Upload Your Order Dataset:** Use the CSV file uploader in the left sidebar "
+        "(any compatible `.csv` filename is accepted)."
     )
 
-    col1, col2 = st.columns(2)
-    with col1:
-        st.subheader("What This Application Helps You Answer")
+    f1, f2, f3 = st.columns(3)
+    with f1:
         st.markdown(
-            "- **Financial Reconciliation:** Why strong gross sales translate into compressed contribution profit.\n"
-            "- **Segment Diagnostics:** Which categories, campaigns, channels, cities, and SKUs create or erode profit.\n"
-            "- **Returns & Delivery SLA Impact:** How return reasons, deep discounts, and late deliveries relate to margin.\n"
-            "- **What-If & Goal Seeking:** What operational or pricing changes can reach your target profit or margin under transparent assumptions."
+            """
+            <div class="feature-card">
+                <div class="feature-icon">💧</div>
+                <div class="feature-title">Financial Reconciliation</div>
+                <p class="feature-desc">
+                    Trace every rupee from Gross Sales through Discounts, Refunded Returns,
+                    Product COGS, Delivery, and Reverse Logistics to Contribution Profit.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-    with col2:
-        st.subheader("Expected CSV Columns")
+    with f2:
+        st.markdown(
+            """
+            <div class="feature-card">
+                <div class="feature-icon">🔬</div>
+                <div class="feature-title">Segment & SLA Diagnostics</div>
+                <p class="feature-desc">
+                    Pinpoint margin erosion across Campaigns, Categories, Channels, Cities, and SKUs—with
+                    discount-cliff curves, return-reason impact, and SLA correlations.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with f3:
+        st.markdown(
+            """
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <div class="feature-title">What-If & Goal Seeking</div>
+                <p class="feature-desc">
+                    Test pricing caps and operational cuts with demand-elasticity modeling,
+                    and solve for feasible plans to hit target profit or net margin.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("<div style='height: 0.75rem'></div>", unsafe_allow_html=True)
+    with st.expander("📋 View Expected CSV Schema (21 Required Columns + 2 Optional)"):
         st.caption(
             "All required columns below must be present (case-sensitive). "
             "`Order_Hour` and `Delivery_Distance_km` are optional."
@@ -214,8 +519,8 @@ def _render_sidebar_filters(df: pd.DataFrame, dq: DataQualityReport) -> pd.DataF
 
     st.sidebar.divider()
     st.sidebar.caption(
-        f"**Active Orders:** {len(filtered):,} / {dq.clean_rows:,} cleaned rows "
-        f"({dq.date_min} to {dq.date_max})"
+        f"**Active Orders:** {len(filtered):,} / {dq.clean_rows:,} cleaned rows  \n"
+        f"**Window:** {dq.date_min} → {dq.date_max}"
     )
     return filtered
 
@@ -275,20 +580,19 @@ def _build_waterfall_figure(metrics: dict[str, Any], title: str) -> go.Figure:
             y=values,
             text=text_vals,
             textposition="outside",
-            connector={"line": {"color": "#94a3b8", "width": 1}},
-            increasing={"marker": {"color": "#16a34a"}},
-            decreasing={"marker": {"color": "#dc2626"}},
-            totals={"marker": {"color": "#2563eb"}},
+            connector={"line": {"color": "#CBD5E1", "width": 1.2, "dash": "dot"}},
+            increasing={"marker": {"color": "#10B981"}},
+            decreasing={"marker": {"color": "#EF4444"}},
+            totals={"marker": {"color": "#2563EB"}},
         )
     )
     fig.update_layout(
         title=title,
         yaxis_title="Amount (INR)",
         showlegend=False,
-        height=430,
-        margin=dict(t=50, b=40, l=20, r=20),
+        margin=dict(t=55, b=40, l=16, r=16),
     )
-    return fig
+    return _style_plotly(fig, height=430)
 
 
 def _render_overview_tab(df: pd.DataFrame, dq: DataQualityReport) -> None:
@@ -312,6 +616,8 @@ def _render_overview_tab(df: pd.DataFrame, dq: DataQualityReport) -> None:
         f"{kpis['margin_on_realized_pct']:.2f}% on realized rev",
     )
 
+    st.markdown("<div style='height: 0.45rem'></div>", unsafe_allow_html=True)
+
     # KPI Row 2: Operational Metrics
     o1, o2, o3, o4 = st.columns(4)
     o1.metric("Return Rate", f"{kpis['return_rate_pct']:.2f}%", f"{kpis['returned_orders']:,} returned")
@@ -321,46 +627,48 @@ def _render_overview_tab(df: pd.DataFrame, dq: DataQualityReport) -> None:
     o4.metric(
         "Return Profit Loss",
         _format_inr(kpis["returned_loss"]),
-        f"Non-returned profit: {_format_inr(kpis['non_returned_profit'])}",
+        f"Non-returned: {_format_inr(kpis['non_returned_profit'])}",
     )
 
-    st.divider()
+    st.markdown("<div style='height: 0.75rem'></div>", unsafe_allow_html=True)
 
-    # Financial Reconciliation Waterfall + Table
+    # Financial Reconciliation Waterfall + Table inside polished bordered cards
     col_wf, col_tbl = st.columns([1.35, 1.0])
     with col_wf:
-        fig_wf = _build_waterfall_figure(kpis, "Financial Reconciliation: Gross Sales to Contribution Profit")
-        st.plotly_chart(fig_wf, width="stretch")
+        with st.container(border=True):
+            fig_wf = _build_waterfall_figure(kpis, "Financial Reconciliation: Gross Sales to Contribution Profit")
+            st.plotly_chart(fig_wf, width="stretch")
 
     with col_tbl:
-        st.subheader("Financial Reconciliation & Definitions")
-        recon_rows = [
-            ("Gross Sales (Units × List Price)", kpis["gross_sales"]),
-            ("Less: Discounts Given", -kpis["discounts"]),
-            ("= Invoiced Net Sales", kpis["net_sales"]),
-            ("Less: Refunded Sales (Returned Orders)", -kpis["refunded_sales"]),
-            ("= Realized Net Revenue", kpis["realized_revenue"]),
-            ("Less: Product Cost (Units × Unit Cost)", -kpis["cogs"]),
-            ("Less: Outbound Delivery Cost", -kpis["delivery_cost"]),
-            ("Less: Return Handling Cost", -kpis["return_handling_cost"]),
-            ("= Reconciled Contribution Profit", kpis["reconciled_profit"]),
-            ("Reported Contribution Profit (CSV sum)", kpis["contribution_profit"]),
-        ]
-        recon_df = pd.DataFrame(recon_rows, columns=["Line Item", "Amount (INR)"])
-        recon_df["% of Net Sales"] = np.where(
-            kpis["net_sales"] > 0,
-            recon_df["Amount (INR)"] / kpis["net_sales"] * 100.0,
-            0.0,
-        )
-        recon_df["Formatted"] = recon_df["Amount (INR)"].map(lambda v: _format_inr_exact(v, 2))
-        st.dataframe(
-            recon_df[["Line Item", "Formatted", "% of Net Sales"]].rename(columns={"Formatted": "Amount (INR)"}),
-            hide_index=True,
-            width="stretch",
-            column_config={
-                "% of Net Sales": st.column_config.NumberColumn(format="%.2f%%"),
-            },
-        )
+        with st.container(border=True):
+            st.subheader("Financial Reconciliation Ledger")
+            recon_rows = [
+                ("Gross Sales (Units × List Price)", kpis["gross_sales"]),
+                ("Less: Discounts Given", -kpis["discounts"]),
+                ("= Invoiced Net Sales", kpis["net_sales"]),
+                ("Less: Refunded Sales (Returned Orders)", -kpis["refunded_sales"]),
+                ("= Realized Net Revenue", kpis["realized_revenue"]),
+                ("Less: Product Cost (Units × Unit Cost)", -kpis["cogs"]),
+                ("Less: Outbound Delivery Cost", -kpis["delivery_cost"]),
+                ("Less: Return Handling Cost", -kpis["return_handling_cost"]),
+                ("= Reconciled Contribution Profit", kpis["reconciled_profit"]),
+                ("Reported Contribution Profit (CSV sum)", kpis["contribution_profit"]),
+            ]
+            recon_df = pd.DataFrame(recon_rows, columns=["Line Item", "Amount (INR)"])
+            recon_df["% of Net Sales"] = np.where(
+                kpis["net_sales"] > 0,
+                recon_df["Amount (INR)"] / kpis["net_sales"] * 100.0,
+                0.0,
+            )
+            recon_df["Formatted"] = recon_df["Amount (INR)"].map(lambda v: _format_inr_exact(v, 2))
+            st.dataframe(
+                recon_df[["Line Item", "Formatted", "% of Net Sales"]].rename(columns={"Formatted": "Amount (INR)"}),
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    "% of Net Sales": st.column_config.NumberColumn(format="%.2f%%"),
+                },
+            )
 
     with st.expander("📘 Financial Definitions, Accounting Logic & Data-Quality Report"):
         st.markdown(
@@ -384,20 +692,29 @@ def _render_overview_tab(df: pd.DataFrame, dq: DataQualityReport) -> None:
         for w in dq.warnings:
             st.caption(f"• {w}")
 
-    st.divider()
+    st.markdown("<div style='height: 0.5rem'></div>", unsafe_allow_html=True)
 
     # Required Section: Management Insights
     st.subheader("Management Insights")
     st.caption("Computed dynamically from the active dataset and filters — no hard-coded findings.")
     insights = generate_management_insights(df)
+    badge_label = {"critical": "Critical", "warning": "Watch", "info": "Insight"}
     for item in insights:
-        sev = item["severity"]
-        if sev == "critical":
-            st.error(f"**{item['title']}**\n\n{item['detail']}")
-        elif sev == "warning":
-            st.warning(f"**{item['title']}**\n\n{item['detail']}")
-        else:
-            st.info(f"**{item['title']}**\n\n{item['detail']}")
+        sev = item["severity"] if item["severity"] in ("critical", "warning", "info") else "info"
+        safe_title = html.escape(item["title"])
+        safe_detail = html.escape(item["detail"])
+        st.markdown(
+            f"""
+            <div class="insight-card insight-{sev}">
+                <div class="insight-header">
+                    <span class="insight-pill pill-{sev}">{badge_label[sev]}</span>
+                    <span class="insight-title">{safe_title}</span>
+                </div>
+                <p class="insight-body">{safe_detail}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def _render_diagnostics_tab(df: pd.DataFrame) -> None:
@@ -411,36 +728,38 @@ def _render_diagnostics_tab(df: pd.DataFrame) -> None:
 
     col_a, col_b = st.columns(2)
     with col_a:
-        fig_cp = px.bar(
-            dim_df,
-            x="Contribution_Profit_INR",
-            y=dim,
-            orientation="h",
-            color="Profit_Margin_Net_Pct",
-            color_continuous_scale="RdYlGn",
-            text=dim_df["Contribution_Profit_INR"].map(_format_inr),
-            title=f"Contribution Profit & Net Margin (%) by {dim}",
-            labels={"Contribution_Profit_INR": "Contribution Profit (INR)", "Profit_Margin_Net_Pct": "Margin %"},
-        )
-        fig_cp.update_layout(height=390, margin=dict(t=45, b=30, l=10, r=10))
-        st.plotly_chart(fig_cp, width="stretch")
+        with st.container(border=True):
+            fig_cp = px.bar(
+                dim_df,
+                x="Contribution_Profit_INR",
+                y=dim,
+                orientation="h",
+                color="Profit_Margin_Net_Pct",
+                color_continuous_scale="RdYlGn",
+                text=dim_df["Contribution_Profit_INR"].map(_format_inr),
+                title=f"Contribution Profit & Net Margin (%) by {dim}",
+                labels={"Contribution_Profit_INR": "Contribution Profit (INR)", "Profit_Margin_Net_Pct": "Margin %"},
+            )
+            fig_cp.update_layout(margin=dict(t=50, b=30, l=10, r=10))
+            st.plotly_chart(_style_plotly(fig_cp, height=390), width="stretch")
 
     with col_b:
-        fig_ret = px.scatter(
-            dim_df,
-            x="Avg_Discount_Pct",
-            y="Return_Rate_Pct",
-            size="Net_Sales_INR",
-            color="Profit_Margin_Net_Pct",
-            color_continuous_scale="RdYlGn",
-            hover_name=dim,
-            text=dim,
-            title=f"Discount Depth vs Return Rate by {dim} (Bubble = Net Sales)",
-            labels={"Avg_Discount_Pct": "Avg Discount %", "Return_Rate_Pct": "Return Rate %"},
-        )
-        fig_ret.update_traces(textposition="top center")
-        fig_ret.update_layout(height=390, margin=dict(t=45, b=30, l=10, r=10))
-        st.plotly_chart(fig_ret, width="stretch")
+        with st.container(border=True):
+            fig_ret = px.scatter(
+                dim_df,
+                x="Avg_Discount_Pct",
+                y="Return_Rate_Pct",
+                size="Net_Sales_INR",
+                color="Profit_Margin_Net_Pct",
+                color_continuous_scale="RdYlGn",
+                hover_name=dim,
+                text=dim,
+                title=f"Discount Depth vs Return Rate by {dim} (Bubble = Net Sales)",
+                labels={"Avg_Discount_Pct": "Avg Discount %", "Return_Rate_Pct": "Return Rate %"},
+            )
+            fig_ret.update_traces(textposition="top center")
+            fig_ret.update_layout(margin=dict(t=50, b=30, l=10, r=10))
+            st.plotly_chart(_style_plotly(fig_ret, height=390), width="stretch")
 
     st.dataframe(
         dim_df[
@@ -472,127 +791,127 @@ def _render_diagnostics_tab(df: pd.DataFrame) -> None:
         },
     )
 
-    st.divider()
+    st.markdown("<div style='height: 0.65rem'></div>", unsafe_allow_html=True)
 
     # Discount Band Cliff & Return Reason Breakdown
     c1, c2 = st.columns(2)
     with c1:
-        disc_df = build_dimension_summary(df, "Discount_Band")
-        # Preserve logical band order
-        band_order = ["0–10%", "10–20%", "20–30%", "30–40%", ">40%"]
-        disc_df["Discount_Band"] = pd.Categorical(disc_df["Discount_Band"], categories=band_order, ordered=True)
-        disc_df = disc_df.sort_values("Discount_Band")
+        with st.container(border=True):
+            disc_df = build_dimension_summary(df, "Discount_Band")
+            band_order = ["0–10%", "10–20%", "20–30%", "30–40%", ">40%"]
+            disc_df["Discount_Band"] = pd.Categorical(disc_df["Discount_Band"], categories=band_order, ordered=True)
+            disc_df = disc_df.sort_values("Discount_Band")
 
-        fig_disc = go.Figure()
-        fig_disc.add_trace(
-            go.Bar(
-                x=disc_df["Discount_Band"].astype(str),
-                y=disc_df["Contribution_Profit_INR"],
-                name="Contribution Profit (INR)",
-                marker_color=np.where(disc_df["Contribution_Profit_INR"] >= 0, "#2563eb", "#dc2626"),
+            fig_disc = go.Figure()
+            fig_disc.add_trace(
+                go.Bar(
+                    x=disc_df["Discount_Band"].astype(str),
+                    y=disc_df["Contribution_Profit_INR"],
+                    name="Contribution Profit (INR)",
+                    marker_color=np.where(disc_df["Contribution_Profit_INR"] >= 0, "#2563EB", "#EF4444"),
+                )
             )
-        )
-        fig_disc.add_trace(
-            go.Scatter(
-                x=disc_df["Discount_Band"].astype(str),
-                y=disc_df["Return_Rate_Pct"],
-                name="Return Rate (%)",
-                yaxis="y2",
-                mode="lines+markers",
-                line=dict(color="#ea580c", width=3),
+            fig_disc.add_trace(
+                go.Scatter(
+                    x=disc_df["Discount_Band"].astype(str),
+                    y=disc_df["Return_Rate_Pct"],
+                    name="Return Rate (%)",
+                    yaxis="y2",
+                    mode="lines+markers",
+                    line=dict(color="#EA580C", width=3),
+                )
             )
-        )
-        fig_disc.update_layout(
-            title="Profitability & Return Rate by Discount Band",
-            yaxis=dict(title="Contribution Profit (INR)"),
-            yaxis2=dict(title="Return Rate (%)", overlaying="y", side="right"),
-            height=380,
-            legend=dict(orientation="h", yanchor="bottom", y=1.02),
-            margin=dict(t=60, b=30, l=10, r=10),
-        )
-        st.plotly_chart(fig_disc, width="stretch")
+            fig_disc.update_layout(
+                title="Profitability & Return Rate by Discount Band",
+                yaxis=dict(title="Contribution Profit (INR)", gridcolor="#F1F5F9"),
+                yaxis2=dict(title="Return Rate (%)", overlaying="y", side="right", showgrid=False),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02),
+                margin=dict(t=60, b=30, l=10, r=10),
+            )
+            st.plotly_chart(_style_plotly(fig_disc, height=380), width="stretch")
 
     with c2:
-        ret_only = df[df["Is_Returned"]]
-        if ret_only.empty:
-            st.info("No returned orders in the current filter selection.")
-        else:
-            reason_df = build_dimension_summary(ret_only, "Return_Reason")
-            fig_reason = px.bar(
-                reason_df,
-                x="Contribution_Profit_INR",
-                y="Return_Reason",
-                orientation="h",
-                text=reason_df["Orders"].map(lambda n: f"{int(n):,} returns"),
-                color="Contribution_Profit_INR",
-                color_continuous_scale="Reds_r",
-                title="Profit Loss by Return Reason",
-                labels={"Contribution_Profit_INR": "Profit Impact (INR)", "Return_Reason": "Return Reason"},
-            )
-            fig_reason.update_layout(height=380, showlegend=False, margin=dict(t=45, b=30, l=10, r=10))
-            st.plotly_chart(fig_reason, width="stretch")
+        with st.container(border=True):
+            ret_only = df[df["Is_Returned"]]
+            if ret_only.empty:
+                st.info("No returned orders in the current filter selection.")
+            else:
+                reason_df = build_dimension_summary(ret_only, "Return_Reason")
+                fig_reason = px.bar(
+                    reason_df,
+                    x="Contribution_Profit_INR",
+                    y="Return_Reason",
+                    orientation="h",
+                    text=reason_df["Orders"].map(lambda n: f"{int(n):,} returns"),
+                    color="Contribution_Profit_INR",
+                    color_continuous_scale="Reds_r",
+                    title="Profit Loss by Return Reason",
+                    labels={"Contribution_Profit_INR": "Profit Impact (INR)", "Return_Reason": "Return Reason"},
+                )
+                fig_reason.update_layout(showlegend=False, margin=dict(t=50, b=30, l=10, r=10))
+                st.plotly_chart(_style_plotly(fig_reason, height=380), width="stretch")
 
     # Delivery SLA & Daily Trend
     d1, d2 = st.columns(2)
     with d1:
-        sla_df = df.assign(Delivery_Status=np.where(df["Is_Late"], "Late Delivery", "On-Time Delivery"))
-        sla_sum = build_dimension_summary(sla_df, "Delivery_Status")
-        fig_sla = go.Figure()
-        fig_sla.add_trace(
-            go.Bar(
-                x=sla_sum["Delivery_Status"],
-                y=sla_sum["Return_Rate_Pct"],
-                name="Return Rate (%)",
-                marker_color="#f97316",
+        with st.container(border=True):
+            sla_df = df.assign(Delivery_Status=np.where(df["Is_Late"], "Late Delivery", "On-Time Delivery"))
+            sla_sum = build_dimension_summary(sla_df, "Delivery_Status")
+            fig_sla = go.Figure()
+            fig_sla.add_trace(
+                go.Bar(
+                    x=sla_sum["Delivery_Status"],
+                    y=sla_sum["Return_Rate_Pct"],
+                    name="Return Rate (%)",
+                    marker_color="#F97316",
+                )
             )
-        )
-        fig_sla.add_trace(
-            go.Bar(
-                x=sla_sum["Delivery_Status"],
-                y=sla_sum["Profit_Margin_Net_Pct"],
-                name="Profit Margin (%)",
-                marker_color="#2563eb",
+            fig_sla.add_trace(
+                go.Bar(
+                    x=sla_sum["Delivery_Status"],
+                    y=sla_sum["Profit_Margin_Net_Pct"],
+                    name="Profit Margin (%)",
+                    marker_color="#2563EB",
+                )
             )
-        )
-        fig_sla.update_layout(
-            barmode="group",
-            title="Delivery SLA Performance: Margin & Return Rate (Associational)",
-            yaxis_title="Percentage (%)",
-            height=360,
-            margin=dict(t=45, b=30, l=10, r=10),
-        )
-        st.plotly_chart(fig_sla, width="stretch")
+            fig_sla.update_layout(
+                barmode="group",
+                title="Delivery SLA Performance: Margin & Return Rate (Associational)",
+                yaxis_title="Percentage (%)",
+                margin=dict(t=50, b=30, l=10, r=10),
+            )
+            st.plotly_chart(_style_plotly(fig_sla, height=360), width="stretch")
 
     with d2:
-        daily = (
-            df.groupby(df["Order_Date"].dt.date)
-            .agg(
-                Net_Sales_INR=("Net_Sales_INR", "sum"),
-                Contribution_Profit_INR=("Contribution_Profit_INR", "sum"),
+        with st.container(border=True):
+            daily = (
+                df.groupby(df["Order_Date"].dt.date)
+                .agg(
+                    Net_Sales_INR=("Net_Sales_INR", "sum"),
+                    Contribution_Profit_INR=("Contribution_Profit_INR", "sum"),
+                )
+                .reset_index()
+                .rename(columns={"Order_Date": "Date"})
             )
-            .reset_index()
-            .rename(columns={"Order_Date": "Date"})
-        )
-        fig_daily = go.Figure()
-        fig_daily.add_trace(
-            go.Scatter(x=daily["Date"], y=daily["Net_Sales_INR"], name="Invoiced Net Sales", line=dict(color="#64748b"))
-        )
-        fig_daily.add_trace(
-            go.Scatter(
-                x=daily["Date"],
-                y=daily["Contribution_Profit_INR"],
-                name="Contribution Profit",
-                line=dict(color="#16a34a", width=2.5),
+            fig_daily = go.Figure()
+            fig_daily.add_trace(
+                go.Scatter(x=daily["Date"], y=daily["Net_Sales_INR"], name="Invoiced Net Sales", line=dict(color="#64748B", width=2))
             )
-        )
-        fig_daily.update_layout(
-            title="Daily Invoiced Net Sales vs Contribution Profit",
-            yaxis_title="Amount (INR)",
-            height=360,
-            legend=dict(orientation="h", yanchor="bottom", y=1.02),
-            margin=dict(t=60, b=30, l=10, r=10),
-        )
-        st.plotly_chart(fig_daily, width="stretch")
+            fig_daily.add_trace(
+                go.Scatter(
+                    x=daily["Date"],
+                    y=daily["Contribution_Profit_INR"],
+                    name="Contribution Profit",
+                    line=dict(color="#10B981", width=2.8),
+                )
+            )
+            fig_daily.update_layout(
+                title="Daily Invoiced Net Sales vs Contribution Profit",
+                yaxis_title="Amount (INR)",
+                legend=dict(orientation="h", yanchor="bottom", y=1.02),
+                margin=dict(t=60, b=30, l=10, r=10),
+            )
+            st.plotly_chart(_style_plotly(fig_daily, height=360), width="stretch")
 
 
 def _render_what_if_tab(df: pd.DataFrame) -> None:
@@ -609,96 +928,97 @@ def _render_what_if_tab(df: pd.DataFrame) -> None:
 
     col_ctrl, col_out = st.columns([1.0, 1.45])
     with col_ctrl:
-        st.subheader("Decision Levers & Assumptions")
-        if st.button("Reset Scenario to Baseline", width="stretch"):
-            for k in list(st.session_state.keys()):
-                if k.startswith("sc_"):
-                    del st.session_state[k]
-            st.rerun()
+        with st.container(border=True):
+            st.subheader("Decision Levers & Assumptions")
+            if st.button("Reset Scenario to Baseline", width="stretch"):
+                for k in list(st.session_state.keys()):
+                    if k.startswith("sc_"):
+                        del st.session_state[k]
+                st.rerun()
 
-        scope_dim = st.selectbox(
-            "Intervention Scope",
-            ["All Filtered Orders", "Campaign", "Category", "Sales_Channel", "City"],
-            key="sc_scope_dim",
-        )
-        scope_vals: tuple[str, ...] = ()
-        scope_col: str | None = None
-        if scope_dim != "All Filtered Orders":
-            scope_col = scope_dim
-            opts = sorted(df[scope_col].unique().tolist())
-            chosen = st.multiselect(
-                f"Target {scope_col}(s)",
-                opts,
-                default=opts[:1],
-                key=f"sc_scope_vals_{scope_col}",
+            scope_dim = st.selectbox(
+                "Intervention Scope",
+                ["All Filtered Orders", "Campaign", "Category", "Sales_Channel", "City"],
+                key="sc_scope_dim",
             )
-            scope_vals = tuple(chosen)
+            scope_vals: tuple[str, ...] = ()
+            scope_col: str | None = None
+            if scope_dim != "All Filtered Orders":
+                scope_col = scope_dim
+                opts = sorted(df[scope_col].unique().tolist())
+                chosen = st.multiselect(
+                    f"Target {scope_col}(s)",
+                    opts,
+                    default=opts[:1],
+                    key=f"sc_scope_vals_{scope_col}",
+                )
+                scope_vals = tuple(chosen)
 
-        enable_cap = st.checkbox("Enable Maximum Discount Cap (%)", value=False, key="sc_enable_cap")
-        cap_val = (
-            st.slider(
-                "Maximum Allowed Discount (%)",
+            enable_cap = st.checkbox("Enable Maximum Discount Cap (%)", value=False, key="sc_enable_cap")
+            cap_val = (
+                st.slider(
+                    "Maximum Allowed Discount (%)",
+                    min_value=0.0,
+                    max_value=slider_max_cap,
+                    value=min(30.0, slider_max_cap),
+                    step=1.0,
+                    key="sc_cap_val",
+                )
+                if enable_cap
+                else None
+            )
+
+            disc_cut = st.slider(
+                "Relative Discount Rate Reduction (%)",
                 min_value=0.0,
-                max_value=slider_max_cap,
-                value=min(30.0, slider_max_cap),
+                max_value=60.0,
+                value=0.0,
                 step=1.0,
-                key="sc_cap_val",
+                key="sc_disc_cut",
+                help="Reduces existing order discount percentages proportionally (e.g., 20% cut turns a 30% discount into 24%).",
             )
-            if enable_cap
-            else None
-        )
-
-        disc_cut = st.slider(
-            "Relative Discount Rate Reduction (%)",
-            min_value=0.0,
-            max_value=60.0,
-            value=0.0,
-            step=1.0,
-            key="sc_disc_cut",
-            help="Reduces existing order discount percentages proportionally (e.g., 20% cut turns a 30% discount into 24%).",
-        )
-        ret_cut = st.slider(
-            "Return Rate Reduction (% relative)",
-            min_value=0.0,
-            max_value=70.0,
-            value=0.0,
-            step=1.0,
-            key="sc_ret_cut",
-            help="Relative reduction in return probability across returned orders in scope.",
-        )
-        deliv_cut = st.slider(
-            "Outbound Delivery Cost Reduction (%)",
-            min_value=0.0,
-            max_value=40.0,
-            value=0.0,
-            step=1.0,
-            key="sc_deliv_cut",
-        )
-        rh_cut = st.slider(
-            "Return Handling Cost Reduction (%)",
-            min_value=0.0,
-            max_value=50.0,
-            value=0.0,
-            step=1.0,
-            key="sc_rh_cut",
-        )
-        cogs_cut = st.slider(
-            "Unit Product Cost (COGS) Reduction (%)",
-            min_value=0.0,
-            max_value=25.0,
-            value=0.0,
-            step=0.5,
-            key="sc_cogs_cut",
-        )
-        elasticity = st.slider(
-            "Demand Price Elasticity Assumption",
-            min_value=-1.5,
-            max_value=0.0,
-            value=-0.30,
-            step=0.05,
-            key="sc_elasticity",
-            help="Order volume % change per 1% increase in effective selling price. 0.0 assumes fixed volume; -0.30 models moderate customer drop-off when discounts are cut.",
-        )
+            ret_cut = st.slider(
+                "Return Rate Reduction (% relative)",
+                min_value=0.0,
+                max_value=70.0,
+                value=0.0,
+                step=1.0,
+                key="sc_ret_cut",
+                help="Relative reduction in return probability across returned orders in scope.",
+            )
+            deliv_cut = st.slider(
+                "Outbound Delivery Cost Reduction (%)",
+                min_value=0.0,
+                max_value=40.0,
+                value=0.0,
+                step=1.0,
+                key="sc_deliv_cut",
+            )
+            rh_cut = st.slider(
+                "Return Handling Cost Reduction (%)",
+                min_value=0.0,
+                max_value=50.0,
+                value=0.0,
+                step=1.0,
+                key="sc_rh_cut",
+            )
+            cogs_cut = st.slider(
+                "Unit Product Cost (COGS) Reduction (%)",
+                min_value=0.0,
+                max_value=25.0,
+                value=0.0,
+                step=0.5,
+                key="sc_cogs_cut",
+            )
+            elasticity = st.slider(
+                "Demand Price Elasticity Assumption",
+                min_value=-1.5,
+                max_value=0.0,
+                value=-0.30,
+                step=0.05,
+                key="sc_elasticity",
+                help="Order volume % change per 1% increase in effective selling price. 0.0 assumes fixed volume; -0.30 models moderate customer drop-off when discounts are cut.",
+            )
 
     base_metrics = evaluate_scenario(df, ScenarioParams(price_elasticity=elasticity))
     scen_params = ScenarioParams(
@@ -747,6 +1067,8 @@ def _render_what_if_tab(df: pd.DataFrame) -> None:
             f"{ord_delta:+,.0f} orders",
         )
 
+        st.markdown("<div style='height: 0.4rem'></div>", unsafe_allow_html=True)
+
         comp_rows = [
             ("Expected Orders", base_metrics["orders"], scen_metrics["orders"], "{:,.0f}"),
             ("Gross Sales (INR)", base_metrics["gross_sales"], scen_metrics["gross_sales"], "₹{:,.0f}"),
@@ -778,64 +1100,68 @@ def _render_what_if_tab(df: pd.DataFrame) -> None:
         st.subheader("Sensitivity Sweep (Holding Other Levers at Current Scenario Values)")
         s1, s2 = st.columns(2)
         with s1:
-            ret_grid = np.linspace(0.0, 60.0, 13)
-            ret_profits = [
-                evaluate_scenario(
-                    df,
-                    ScenarioParams(
-                        max_discount_cap_pct=cap_val,
-                        discount_reduction_pct=disc_cut,
-                        return_rate_reduction_pct=float(r),
-                        delivery_cost_reduction_pct=deliv_cut,
-                        return_handling_cost_reduction_pct=rh_cut,
-                        cogs_reduction_pct=cogs_cut,
-                        price_elasticity=elasticity,
-                        scope_column=scope_col,
-                        scope_values=scope_vals,
-                    ),
-                )["contribution_profit"]
-                for r in ret_grid
-            ]
-            fig_s1 = px.line(
-                x=ret_grid,
-                y=ret_profits,
-                markers=True,
-                title="Profit Sensitivity to Return Rate Reduction",
-                labels={"x": "Return Rate Reduction (%)", "y": "Estimated Profit (INR)"},
-            )
-            fig_s1.add_hline(y=base_metrics["contribution_profit"], line_dash="dash", line_color="#64748b")
-            fig_s1.update_layout(height=300, margin=dict(t=45, b=30, l=10, r=10))
-            st.plotly_chart(fig_s1, width="stretch")
+            with st.container(border=True):
+                ret_grid = np.linspace(0.0, 60.0, 13)
+                ret_profits = [
+                    evaluate_scenario(
+                        df,
+                        ScenarioParams(
+                            max_discount_cap_pct=cap_val,
+                            discount_reduction_pct=disc_cut,
+                            return_rate_reduction_pct=float(r),
+                            delivery_cost_reduction_pct=deliv_cut,
+                            return_handling_cost_reduction_pct=rh_cut,
+                            cogs_reduction_pct=cogs_cut,
+                            price_elasticity=elasticity,
+                            scope_column=scope_col,
+                            scope_values=scope_vals,
+                        ),
+                    )["contribution_profit"]
+                    for r in ret_grid
+                ]
+                fig_s1 = px.line(
+                    x=ret_grid,
+                    y=ret_profits,
+                    markers=True,
+                    title="Profit Sensitivity to Return Rate Reduction",
+                    labels={"x": "Return Rate Reduction (%)", "y": "Estimated Profit (INR)"},
+                )
+                fig_s1.update_traces(line=dict(color="#2563EB", width=2.8))
+                fig_s1.add_hline(y=base_metrics["contribution_profit"], line_dash="dash", line_color="#64748B")
+                fig_s1.update_layout(margin=dict(t=45, b=30, l=10, r=10))
+                st.plotly_chart(_style_plotly(fig_s1, height=300), width="stretch")
 
         with s2:
-            cap_grid = np.linspace(10.0, slider_max_cap, 11)
-            cap_profits = [
-                evaluate_scenario(
-                    df,
-                    ScenarioParams(
-                        max_discount_cap_pct=float(c),
-                        discount_reduction_pct=disc_cut,
-                        return_rate_reduction_pct=ret_cut,
-                        delivery_cost_reduction_pct=deliv_cut,
-                        return_handling_cost_reduction_pct=rh_cut,
-                        cogs_reduction_pct=cogs_cut,
-                        price_elasticity=elasticity,
-                        scope_column=scope_col,
-                        scope_values=scope_vals,
-                    ),
-                )["contribution_profit"]
-                for c in cap_grid
-            ]
-            fig_s2 = px.line(
-                x=cap_grid,
-                y=cap_profits,
-                markers=True,
-                title=f"Profit Sensitivity to Discount Cap (Elasticity = {elasticity:.2f})",
-                labels={"x": "Max Discount Cap (%)", "y": "Estimated Profit (INR)"},
-            )
-            fig_s2.add_hline(y=base_metrics["contribution_profit"], line_dash="dash", line_color="#64748b")
-            fig_s2.update_layout(height=300, margin=dict(t=45, b=30, l=10, r=10))
-            st.plotly_chart(fig_s2, width="stretch")
+            with st.container(border=True):
+                cap_grid = np.linspace(10.0, slider_max_cap, 11)
+                cap_profits = [
+                    evaluate_scenario(
+                        df,
+                        ScenarioParams(
+                            max_discount_cap_pct=float(c),
+                            discount_reduction_pct=disc_cut,
+                            return_rate_reduction_pct=ret_cut,
+                            delivery_cost_reduction_pct=deliv_cut,
+                            return_handling_cost_reduction_pct=rh_cut,
+                            cogs_reduction_pct=cogs_cut,
+                            price_elasticity=elasticity,
+                            scope_column=scope_col,
+                            scope_values=scope_vals,
+                        ),
+                    )["contribution_profit"]
+                    for c in cap_grid
+                ]
+                fig_s2 = px.line(
+                    x=cap_grid,
+                    y=cap_profits,
+                    markers=True,
+                    title=f"Profit Sensitivity to Discount Cap (Elasticity = {elasticity:.2f})",
+                    labels={"x": "Max Discount Cap (%)", "y": "Estimated Profit (INR)"},
+                )
+                fig_s2.update_traces(line=dict(color="#0D9488", width=2.8))
+                fig_s2.add_hline(y=base_metrics["contribution_profit"], line_dash="dash", line_color="#64748B")
+                fig_s2.update_layout(margin=dict(t=45, b=30, l=10, r=10))
+                st.plotly_chart(_style_plotly(fig_s2, height=300), width="stretch")
 
 
 def _render_goal_seek_and_actions_tab(df: pd.DataFrame) -> None:
@@ -843,222 +1169,234 @@ def _render_goal_seek_and_actions_tab(df: pd.DataFrame) -> None:
     base_kpis = compute_kpis(df)
     max_data_disc = float(np.ceil(df["Discount_Pct"].max())) if not df.empty else 50.0
 
-    st.subheader("🎯 Goal-Seeking Optimizer")
-    st.caption(
-        "Specify a target profit or net profit margin and configure realistic intervention bounds. "
-        "The optimizer verifies whether your target is feasible inside those bounds and distinguishes "
-        "mathematically unattainable targets from search-mode limitations."
-    )
-
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        target_type = st.selectbox(
-            "Target Metric",
-            ["Profit Margin on Net Sales (%)", "Contribution Profit (INR)"],
-            key="gs_target_type",
-        )
-        metric_key = "margin_on_net_pct" if "Margin" in target_type else "contribution_profit"
-    with c2:
-        if metric_key == "margin_on_net_pct":
-            default_tgt = round(base_kpis["margin_on_net_pct"] + 5.0, 1)
-            target_val = st.number_input(
-                "Target Margin (%)",
-                min_value=-100.0,
-                max_value=95.0,
-                value=min(95.0, default_tgt),
-                step=0.5,
-                key="gs_target_margin",
-            )
-        else:
-            default_tgt = float(round(base_kpis["contribution_profit"] * 1.35, -3))
-            target_val = st.number_input(
-                "Target Contribution Profit (INR)",
-                min_value=-1e9,
-                max_value=1e11,
-                value=default_tgt,
-                step=100000.0,
-                key="gs_target_profit",
-            )
-    with c3:
-        search_mode_label = st.selectbox(
-            "Search Method",
-            ["Balanced Multi-Lever", "Single-Lever Best"],
-            key="gs_mode",
-        )
-        search_mode = "balanced" if "Balanced" in search_mode_label else "single_lever"
-    with c4:
-        gs_elasticity = st.slider(
-            "Price Elasticity",
-            min_value=-1.5,
-            max_value=0.0,
-            value=-0.30,
-            step=0.05,
-            key="gs_elasticity",
+    with st.container(border=True):
+        st.subheader("🎯 Goal-Seeking Optimizer")
+        st.caption(
+            "Specify a target profit or net profit margin and configure realistic intervention bounds. "
+            "The optimizer verifies whether your target is feasible inside those bounds and distinguishes "
+            "mathematically unattainable targets from search-mode limitations."
         )
 
-    with st.expander("⚙️ Configure Intervention Limits & Scope"):
-        sc_col_choice = st.selectbox(
-            "Target Scope",
-            ["All Filtered Orders", "Campaign", "Category", "Sales_Channel", "City"],
-            key="gs_scope_dim",
-        )
-        gs_scope_col: str | None = None
-        gs_scope_vals: tuple[str, ...] = ()
-        if sc_col_choice != "All Filtered Orders":
-            gs_scope_col = sc_col_choice
-            opts = sorted(df[gs_scope_col].unique().tolist())
-            gs_scope_vals = tuple(
-                st.multiselect(f"Target {gs_scope_col}(s)", opts, default=opts[:1], key=f"gs_vals_{gs_scope_col}")
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            target_type = st.selectbox(
+                "Target Metric",
+                ["Profit Margin on Net Sales (%)", "Contribution Profit (INR)"],
+                key="gs_target_type",
             )
-
-        b1, b2, b3 = st.columns(3)
-        with b1:
-            allow_cap = st.checkbox("Allow Discount Cap", value=True, key="gs_allow_cap")
-            min_cap = st.slider(
-                "Strictest Discount Cap (%)",
-                min_value=0.0,
-                max_value=max(10.0, max_data_disc),
-                value=min(20.0, max(10.0, max_data_disc)),
-                step=1.0,
-                key="gs_min_cap",
-            )
-            allow_dcut = st.checkbox("Allow Discount Rate Reduction", value=True, key="gs_allow_dcut")
-            max_dcut = st.slider("Max Discount Reduction (%)", 0.0, 70.0, 35.0, 1.0, key="gs_max_dcut")
-        with b2:
-            allow_ret = st.checkbox("Allow Return Rate Reduction", value=True, key="gs_allow_ret")
-            max_ret = st.slider("Max Return Reduction (%)", 0.0, 80.0, 45.0, 1.0, key="gs_max_ret")
-            allow_deliv = st.checkbox("Allow Delivery Cost Reduction", value=True, key="gs_allow_deliv")
-            max_deliv = st.slider("Max Delivery Cost Reduction (%)", 0.0, 50.0, 25.0, 1.0, key="gs_max_deliv")
-        with b3:
-            allow_rh = st.checkbox("Allow Return Handling Cost Reduction", value=True, key="gs_allow_rh")
-            max_rh = st.slider("Max Return Handling Cut (%)", 0.0, 60.0, 30.0, 1.0, key="gs_max_rh")
-            allow_cogs = st.checkbox("Allow COGS Reduction", value=True, key="gs_allow_cogs")
-            max_cogs = st.slider("Max COGS Reduction (%)", 0.0, 30.0, 10.0, 0.5, key="gs_max_cogs")
-
-    if st.button("Run Goal Seek", type="primary", key="gs_run_btn"):
-        if gs_scope_col and not gs_scope_vals:
-            st.error(f"Please select at least one value for {gs_scope_col} in the Intervention Limits panel.")
-        else:
-            bounds = GoalSeekBounds(
-                allow_discount_cap=allow_cap,
-                min_discount_cap_pct=min_cap,
-                allow_discount_reduction=allow_dcut,
-                max_discount_reduction_pct=max_dcut,
-                allow_return_reduction=allow_ret,
-                max_return_reduction_pct=max_ret,
-                allow_delivery_reduction=allow_deliv,
-                max_delivery_reduction_pct=max_deliv,
-                allow_return_handling_reduction=allow_rh,
-                max_return_handling_reduction_pct=max_rh,
-                allow_cogs_reduction=allow_cogs,
-                max_cogs_reduction_pct=max_cogs,
-                price_elasticity=gs_elasticity,
-                scope_column=gs_scope_col,
-                scope_values=gs_scope_vals,
-            )
-            st.session_state["goal_seek_result"] = run_goal_seek(
-                df,
-                target_metric=metric_key,
-                target_value=float(target_val),
-                bounds=bounds,
-                search_mode=search_mode,
-            )
-
-    gs_res = st.session_state.get("goal_seek_result")
-    if gs_res is not None:
-        if gs_res.status == "ALREADY_MET":
-            st.success(f"**Already Met:** {gs_res.message}")
-        elif gs_res.status == "FOUND":
-            st.success(f"**Feasible Solution Found:** {gs_res.message}")
-        elif gs_res.status == "PROVEN_UNATTAINABLE":
-            st.error(f"**Target Unattainable Within Limits:** {gs_res.message}")
-        else:
-            st.warning(f"**Solution Not Found by Current Search Method:** {gs_res.message}")
-
-        if gs_res.recommended_params is not None and gs_res.recommended_metrics:
-            p = gs_res.recommended_params
-            m = gs_res.recommended_metrics
-            r1, r2, r3, r4 = st.columns(4)
-            r1.metric("Baseline Profit", _format_inr(base_kpis["contribution_profit"]), f"{base_kpis['margin_on_net_pct']:.2f}% margin")
-            r2.metric(
-                "Plan / Ceiling Profit",
-                _format_inr(m["contribution_profit"]),
-                f"{m['margin_on_net_pct']:.2f}% margin",
-            )
-            r3.metric("Expected Return Rate", f"{m['return_rate_pct']:.2f}%", f"{m['return_rate_pct'] - base_kpis['return_rate_pct']:+.2f} pp", delta_color="inverse")
-            r4.metric("Expected Orders", f"{m['orders']:,.0f}", f"{m['orders'] - base_kpis['orders']:+,.0f} orders")
-
-            lever_rows = [
-                ("Maximum Discount Cap", f"{p.max_discount_cap_pct:.1f}%" if p.max_discount_cap_pct is not None else "No Cap"),
-                ("Discount Rate Reduction", f"{p.discount_reduction_pct:.1f}%"),
-                ("Return Rate Reduction", f"{p.return_rate_reduction_pct:.1f}%"),
-                ("Delivery Cost Reduction", f"{p.delivery_cost_reduction_pct:.1f}%"),
-                ("Return Handling Cost Reduction", f"{p.return_handling_cost_reduction_pct:.1f}%"),
-                ("Unit COGS Reduction", f"{p.cogs_reduction_pct:.1f}%"),
-                ("Price Elasticity Assumption", f"{p.price_elasticity:.2f}"),
-            ]
-            st.dataframe(
-                pd.DataFrame(lever_rows, columns=["Decision Lever / Assumption", "Recommended Value"]),
-                hide_index=True,
-                width="stretch",
-            )
-
-        if gs_res.single_lever_alternatives:
-            with st.expander("Compare Single-Lever Feasibility"):
-                alt_df = pd.DataFrame(
-                    [
-                        {
-                            "Single-Lever Strategy": a["strategy"],
-                            "Meets Target Alone?": "Yes" if a["feasible"] else "No",
-                            "Required / Max Action": a["action"],
-                            "Resulting Profit (INR)": _format_inr_exact(a["metrics"]["contribution_profit"], 0),
-                            "Resulting Margin %": f"{a['metrics']['margin_on_net_pct']:.2f}%",
-                        }
-                        for a in gs_res.single_lever_alternatives
-                    ]
+            metric_key = "margin_on_net_pct" if "Margin" in target_type else "contribution_profit"
+        with c2:
+            if metric_key == "margin_on_net_pct":
+                default_tgt = round(base_kpis["margin_on_net_pct"] + 5.0, 1)
+                target_val = st.number_input(
+                    "Target Margin (%)",
+                    min_value=-100.0,
+                    max_value=95.0,
+                    value=min(95.0, default_tgt),
+                    step=0.5,
+                    key="gs_target_margin",
                 )
-                st.dataframe(alt_df, hide_index=True, width="stretch")
+            else:
+                default_tgt = float(round(base_kpis["contribution_profit"] * 1.35, -3))
+                target_val = st.number_input(
+                    "Target Contribution Profit (INR)",
+                    min_value=-1e9,
+                    max_value=1e11,
+                    value=default_tgt,
+                    step=100000.0,
+                    key="gs_target_profit",
+                )
+        with c3:
+            search_mode_label = st.selectbox(
+                "Search Method",
+                ["Balanced Multi-Lever", "Single-Lever Best"],
+                key="gs_mode",
+            )
+            search_mode = "balanced" if "Balanced" in search_mode_label else "single_lever"
+        with c4:
+            gs_elasticity = st.slider(
+                "Price Elasticity",
+                min_value=-1.5,
+                max_value=0.0,
+                value=-0.30,
+                step=0.05,
+                key="gs_elasticity",
+            )
 
-    st.divider()
+        with st.expander("⚙️ Configure Intervention Limits & Scope"):
+            sc_col_choice = st.selectbox(
+                "Target Scope",
+                ["All Filtered Orders", "Campaign", "Category", "Sales_Channel", "City"],
+                key="gs_scope_dim",
+            )
+            gs_scope_col: str | None = None
+            gs_scope_vals: tuple[str, ...] = ()
+            if sc_col_choice != "All Filtered Orders":
+                gs_scope_col = sc_col_choice
+                opts = sorted(df[gs_scope_col].unique().tolist())
+                gs_scope_vals = tuple(
+                    st.multiselect(f"Target {gs_scope_col}(s)", opts, default=opts[:1], key=f"gs_vals_{gs_scope_col}")
+                )
+
+            b1, b2, b3 = st.columns(3)
+            with b1:
+                allow_cap = st.checkbox("Allow Discount Cap", value=True, key="gs_allow_cap")
+                min_cap = st.slider(
+                    "Strictest Discount Cap (%)",
+                    min_value=0.0,
+                    max_value=max(10.0, max_data_disc),
+                    value=min(20.0, max(10.0, max_data_disc)),
+                    step=1.0,
+                    key="gs_min_cap",
+                )
+                allow_dcut = st.checkbox("Allow Discount Rate Reduction", value=True, key="gs_allow_dcut")
+                max_dcut = st.slider("Max Discount Reduction (%)", 0.0, 70.0, 35.0, 1.0, key="gs_max_dcut")
+            with b2:
+                allow_ret = st.checkbox("Allow Return Rate Reduction", value=True, key="gs_allow_ret")
+                max_ret = st.slider("Max Return Reduction (%)", 0.0, 80.0, 45.0, 1.0, key="gs_max_ret")
+                allow_deliv = st.checkbox("Allow Delivery Cost Reduction", value=True, key="gs_allow_deliv")
+                max_deliv = st.slider("Max Delivery Cost Reduction (%)", 0.0, 50.0, 25.0, 1.0, key="gs_max_deliv")
+            with b3:
+                allow_rh = st.checkbox("Allow Return Handling Cost Reduction", value=True, key="gs_allow_rh")
+                max_rh = st.slider("Max Return Handling Cut (%)", 0.0, 60.0, 30.0, 1.0, key="gs_max_rh")
+                allow_cogs = st.checkbox("Allow COGS Reduction", value=True, key="gs_allow_cogs")
+                max_cogs = st.slider("Max COGS Reduction (%)", 0.0, 30.0, 10.0, 0.5, key="gs_max_cogs")
+
+        if st.button("Run Goal Seek", type="primary", key="gs_run_btn"):
+            if gs_scope_col and not gs_scope_vals:
+                st.error(f"Please select at least one value for {gs_scope_col} in the Intervention Limits panel.")
+            else:
+                bounds = GoalSeekBounds(
+                    allow_discount_cap=allow_cap,
+                    min_discount_cap_pct=min_cap,
+                    allow_discount_reduction=allow_dcut,
+                    max_discount_reduction_pct=max_dcut,
+                    allow_return_reduction=allow_ret,
+                    max_return_reduction_pct=max_ret,
+                    allow_delivery_reduction=allow_deliv,
+                    max_delivery_reduction_pct=max_deliv,
+                    allow_return_handling_reduction=allow_rh,
+                    max_return_handling_reduction_pct=max_rh,
+                    allow_cogs_reduction=allow_cogs,
+                    max_cogs_reduction_pct=max_cogs,
+                    price_elasticity=gs_elasticity,
+                    scope_column=gs_scope_col,
+                    scope_values=gs_scope_vals,
+                )
+                st.session_state["goal_seek_result"] = run_goal_seek(
+                    df,
+                    target_metric=metric_key,
+                    target_value=float(target_val),
+                    bounds=bounds,
+                    search_mode=search_mode,
+                )
+
+        gs_res = st.session_state.get("goal_seek_result")
+        if gs_res is not None:
+            if gs_res.status == "ALREADY_MET":
+                st.success(f"**Already Met:** {gs_res.message}")
+            elif gs_res.status == "FOUND":
+                st.success(f"**Feasible Solution Found:** {gs_res.message}")
+            elif gs_res.status == "PROVEN_UNATTAINABLE":
+                st.error(f"**Target Unattainable Within Limits:** {gs_res.message}")
+            else:
+                st.warning(f"**Solution Not Found by Current Search Method:** {gs_res.message}")
+
+            if gs_res.recommended_params is not None and gs_res.recommended_metrics:
+                p = gs_res.recommended_params
+                m = gs_res.recommended_metrics
+                r1, r2, r3, r4 = st.columns(4)
+                r1.metric("Baseline Profit", _format_inr(base_kpis["contribution_profit"]), f"{base_kpis['margin_on_net_pct']:.2f}% margin")
+                r2.metric(
+                    "Plan / Ceiling Profit",
+                    _format_inr(m["contribution_profit"]),
+                    f"{m['margin_on_net_pct']:.2f}% margin",
+                )
+                r3.metric("Expected Return Rate", f"{m['return_rate_pct']:.2f}%", f"{m['return_rate_pct'] - base_kpis['return_rate_pct']:+.2f} pp", delta_color="inverse")
+                r4.metric("Expected Orders", f"{m['orders']:,.0f}", f"{m['orders'] - base_kpis['orders']:+,.0f} orders")
+
+                lever_rows = [
+                    ("Maximum Discount Cap", f"{p.max_discount_cap_pct:.1f}%" if p.max_discount_cap_pct is not None else "No Cap"),
+                    ("Discount Rate Reduction", f"{p.discount_reduction_pct:.1f}%"),
+                    ("Return Rate Reduction", f"{p.return_rate_reduction_pct:.1f}%"),
+                    ("Delivery Cost Reduction", f"{p.delivery_cost_reduction_pct:.1f}%"),
+                    ("Return Handling Cost Reduction", f"{p.return_handling_cost_reduction_pct:.1f}%"),
+                    ("Unit COGS Reduction", f"{p.cogs_reduction_pct:.1f}%"),
+                    ("Price Elasticity Assumption", f"{p.price_elasticity:.2f}"),
+                ]
+                st.dataframe(
+                    pd.DataFrame(lever_rows, columns=["Decision Lever / Assumption", "Recommended Value"]),
+                    hide_index=True,
+                    width="stretch",
+                )
+
+            if gs_res.single_lever_alternatives:
+                with st.expander("Compare Single-Lever Feasibility"):
+                    alt_df = pd.DataFrame(
+                        [
+                            {
+                                "Single-Lever Strategy": a["strategy"],
+                                "Meets Target Alone?": "Yes" if a["feasible"] else "No",
+                                "Required / Max Action": a["action"],
+                                "Resulting Profit (INR)": _format_inr_exact(a["metrics"]["contribution_profit"], 0),
+                                "Resulting Margin %": f"{a['metrics']['margin_on_net_pct']:.2f}%",
+                            }
+                            for a in gs_res.single_lever_alternatives
+                        ]
+                    )
+                    st.dataframe(alt_df, hide_index=True, width="stretch")
+
+    st.markdown("<div style='height: 0.75rem'></div>", unsafe_allow_html=True)
 
     # Prioritized Managerial Action Plan
-    st.subheader("📋 Prioritized Managerial Action Plan")
-    st.caption(
-        "Automatically evaluates and ranks standalone interventions on the currently filtered dataset "
-        "(using the Goal-Seek Price Elasticity assumption above). Figures are scenario estimates, not guaranteed outcomes."
-    )
-    prio_df = rank_prioritized_interventions(df, price_elasticity=gs_elasticity)
-    if not prio_df.empty:
-        fig_prio = px.bar(
-            prio_df.sort_values("Profit_Uplift_INR", ascending=True),
-            x="Profit_Uplift_INR",
-            y="Intervention",
-            orientation="h",
-            color="Lever_Area",
-            text=prio_df.sort_values("Profit_Uplift_INR", ascending=True)["Profit_Uplift_INR"].map(_format_inr),
-            title="Estimated Profit Uplift by Standalone Managerial Intervention",
-            labels={"Profit_Uplift_INR": "Estimated Profit Uplift (INR)", "Lever_Area": "Area"},
+    with st.container(border=True):
+        st.subheader("📋 Prioritized Managerial Action Plan")
+        st.caption(
+            "Automatically evaluates and ranks standalone interventions on the currently filtered dataset "
+            "(using the Goal-Seek Price Elasticity assumption above). Figures are scenario estimates, not guaranteed outcomes."
         )
-        fig_prio.update_layout(height=360, margin=dict(t=45, b=30, l=10, r=10))
-        st.plotly_chart(fig_prio, width="stretch")
+        prio_df = rank_prioritized_interventions(df, price_elasticity=gs_elasticity)
+        if not prio_df.empty:
+            fig_prio = px.bar(
+                prio_df.sort_values("Profit_Uplift_INR", ascending=True),
+                x="Profit_Uplift_INR",
+                y="Intervention",
+                orientation="h",
+                color="Lever_Area",
+                text=prio_df.sort_values("Profit_Uplift_INR", ascending=True)["Profit_Uplift_INR"].map(_format_inr),
+                title="Estimated Profit Uplift by Standalone Managerial Intervention",
+                labels={"Profit_Uplift_INR": "Estimated Profit Uplift (INR)", "Lever_Area": "Area"},
+            )
+            fig_prio.update_layout(margin=dict(t=50, b=30, l=10, r=10))
+            st.plotly_chart(_style_plotly(fig_prio, height=360), width="stretch")
 
-        st.dataframe(
-            prio_df,
-            hide_index=True,
-            width="stretch",
-            column_config={
-                "Profit_Uplift_INR": st.column_config.NumberColumn("Est. Profit Uplift", format="₹%,.0f"),
-                "New_Margin_Net_Pct": st.column_config.NumberColumn("Est. Margin %", format="%.2f%%"),
-                "Margin_Change_pp": st.column_config.NumberColumn("Margin Delta (pp)", format="%+.2f"),
-                "Orders_Impact_Pct": st.column_config.NumberColumn("Est. Order Vol %", format="%+.2f%%"),
-            },
-        )
+            st.dataframe(
+                prio_df,
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    "Profit_Uplift_INR": st.column_config.NumberColumn("Est. Profit Uplift", format="₹%,.0f"),
+                    "New_Margin_Net_Pct": st.column_config.NumberColumn("Est. Margin %", format="%.2f%%"),
+                    "Margin_Change_pp": st.column_config.NumberColumn("Margin Delta (pp)", format="%+.2f"),
+                    "Orders_Impact_Pct": st.column_config.NumberColumn("Est. Order Vol %", format="%+.2f%%"),
+                },
+            )
 
 
 def main() -> None:
-    st.sidebar.title("📁 Dataset Upload")
+    _inject_styles()
+
+    st.sidebar.markdown(
+        """
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-title">📊 Profitability Studio</div>
+            <div class="sidebar-brand-sub">In-Memory Executive Analytics</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.sidebar.caption(
-        "Session-isolated in-memory analysis. Do not upload confidential or personal data."
+        "Session-isolated analysis. Do not upload confidential or personal data."
     )
     uploaded_file = st.sidebar.file_uploader(
         "Upload Order CSV Dataset",
@@ -1086,10 +1424,20 @@ def main() -> None:
     st.sidebar.success(f"Loaded `{dataset_name}` ({dq.clean_rows:,} valid orders)")
     filtered_df = _render_sidebar_filters(df, dq)
 
-    st.title("📊 E-Commerce Profitability Decision-Support Studio")
-    st.caption(
-        f"Active Dataset: **{dataset_name}** | Showing **{len(filtered_df):,}** of **{dq.clean_rows:,}** orders "
-        "| Processed strictly in session memory"
+    safe_name = html.escape(dataset_name)
+    st.markdown(
+        f"""
+        <div class="hero-banner">
+            <div class="hero-badge">Active Dataset: {safe_name} · Session Isolated</div>
+            <h1 class="hero-title">E-Commerce Profitability Decision-Support Studio</h1>
+            <p class="hero-subtitle">
+                Analyzing <strong>{len(filtered_df):,}</strong> of <strong>{dq.clean_rows:,}</strong>
+                validated orders ({html.escape(dq.date_min)} to {html.escape(dq.date_max)}) ·
+                Processed strictly in server memory
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     if filtered_df.empty:
